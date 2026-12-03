@@ -2,7 +2,7 @@
 
 [README](../README.en.md) | [中文说明](使用说明.md)
 
-The plugin targets DSH `0.2.1-rc.3` and Cordis `~4.0.5`. Opening the translation window and saving model settings do not start model requests. Initialization and translation are performed by the original conversation Agent and can consume model tokens.
+The plugin targets DSH `0.2.2-rc.5` and Cordis `~4.1.0`. Opening the translation window and saving model settings do not start model requests. Initialization and translation are performed by the original conversation Agent and can consume model tokens.
 
 ## Install
 
@@ -30,7 +30,7 @@ The source snapshot also includes the native host sources. To rebuild the includ
 
 Node.js `24.9+` and Python `3.10+` are required. The native Windows window targets x64 and uses .NET Framework 4.8 and an installed WebView2 Runtime. Optional engine backends are configured separately; Python alone does not provide every engine's extraction tools.
 
-The default Python command is `python`. If needed, override the plugin's configuration in your profile patch. These are example paths; use your own locations. DSH replaces the configuration row, so retain every setting you need:
+The default interpreter prefers DSH's own runtime (`$DSH_HOME/dsh-runtimes/dsh-primary-runtime/dependencies/python`) and falls back to `python` when that is absent. If needed, override the plugin's configuration in your profile patch. These are example paths; use your own locations. DSH replaces the configuration row, so retain every setting you need:
 
 ```yaml
 - id: dsh-game-translate

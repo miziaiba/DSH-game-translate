@@ -1,11 +1,37 @@
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { readFile, realpath } from 'node:fs/promises';
 import { SearchWorker } from './search-worker.js';
 import { storageLocation, prepareStorage } from './data-directory.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
+const BARE_PYTHON = new Set(['python', 'python.exe', 'python3', 'python3.exe', 'py', 'py.exe']);
+
+/** DSH 自带运行时的 Python；未安装时返回 undefined，避免把 Windows 商店占位别名当作解释器。 */
+function dshRuntimePython(env = process.env, executable = process.execPath) {
+  const candidates = [];
+  if (env.DSH_PYTHON?.trim()) candidates.push(env.DSH_PYTHON.trim());
+  const home = env.DSH_HOME?.trim() || join(homedir(), '.dsh');
+  for (const runtime of ['dsh-primary-runtime', 'dsh-runtime']) {
+    candidates.push(join(home, 'dsh-runtimes', runtime, 'dependencies', 'python', 'python.exe'));
+    candidates.push(join(home, 'dsh-runtimes', runtime, 'dependencies', 'python', 'bin', 'python3'));
+  }
+  if (env.DSH_INSTALL_DIR?.trim()) {
+    // <resources>/app.asar/dsh/node_modules/@deepseek-ai/dsh → <resources>
+    candidates.push(join(resolve(env.DSH_INSTALL_DIR, '../../../../..'), 'runtime', 'primary-runtime', 'dependencies', 'python', 'python.exe'));
+  }
+  candidates.push(join(dirname(executable), 'resources', 'runtime', 'primary-runtime', 'dependencies', 'python', 'python.exe'));
+  return candidates.find(candidate => existsSync(candidate));
+}
+
+/** 裸命令名（默认 python）优先使用 DSH 自带运行时；显式路径或其他命令名原样保留。 */
+export function resolvePythonExecutable(configured, env = process.env, executable = process.execPath) {
+  if (typeof configured === 'string' && !BARE_PYTHON.has(configured.trim().toLowerCase())) return configured;
+  return dshRuntimePython(env, executable) ?? configured ?? 'python';
+}
 
 /** 所有调用共用同一 Worker 协议；会话和目录从宿主取得，不接受模型覆盖。 */
 export class TranslationService {
@@ -13,7 +39,7 @@ export class TranslationService {
     const allowed = ['pythonExecutable', 'dataDirectory', 'allowedGameRoots', 'allowedWorkRoots', 'timeoutMs', 'cancelGraceMs', 'nativeWindowIcon'];
     if (Object.keys(config).some(key => !allowed.includes(key))) throw new Error('dsh-translate 配置含未知字段');
     this.config = {
-      pythonExecutable: config.pythonExecutable ?? 'python',
+      pythonExecutable: resolvePythonExecutable(config.pythonExecutable),
       dataDirectory: storageLocation(config.dataDirectory),
       allowedGameRoots: config.allowedGameRoots ?? [],
       allowedWorkRoots: config.allowedWorkRoots ?? [],

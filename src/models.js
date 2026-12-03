@@ -26,10 +26,12 @@ export class TranslationModels {
         if (!value) throw new Error('翻译模型密钥未配置，请在设置中重新保存');
         return value;
       },
-      // 本功能仅使用用户显式保存的 API key，不执行环境发现或 OAuth。
-      auth: { credentials: { read: async () => undefined, list: async () => [],
-        modify: async () => { throw new Error('翻译模型仅通过设置保存密钥'); }, delete: async () => {} },
-      authContext: { env: async () => undefined, fileExists: async () => false } },
+      // 本功能仅使用用户显式保存的 API key，不执行环境发现或 OAuth。0.2.2 起两个注入点都在 auth 内。
+      auth: {
+        credentials: { read: async () => undefined, list: async () => [],
+          modify: async () => { throw new Error('翻译模型仅通过设置保存密钥'); }, delete: async () => {} },
+        authContext: { env: async () => undefined, fileExists: async () => false },
+      },
     });
   }
 
@@ -53,6 +55,7 @@ export class TranslationModels {
         baseURL: entry.baseURL, apiKeyEnv: entry.credentialRef, piProvider, modelErrors: new Map(),
         configuredMaxTokens: new Map([[entry.model, entry.maxTokens]]),
         streamIdleTimeoutMs: 180_000, maxRequestImageBytes: 20_971_520,
+        maxRequestImages: 50, imageOffloadCountQuantum: 10,
         requestImagePixelBudget: 4_194_304, requestImageMaxBytes: 1_048_576,
         retryPolicy: { mode: 'normal', maxRetries: 2, retryableCodes: [], initialDelayMs: 500, maxDelayMs: 10000, jitterRatio: 0.1 } });
     }
